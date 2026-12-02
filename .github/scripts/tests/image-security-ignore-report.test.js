@@ -121,7 +121,6 @@ async function runReport() {
             VulnerabilityID: 'CVE-2026-IMAGE-EXPIRED',
             PkgName: 'zlib',
             InstalledVersion: '3.0.0',
-            FixedVersion: '3.0.1',
             Severity: 'CRITICAL',
             PrimaryURL: 'https://example.test/CVE-2026-IMAGE-EXPIRED',
           },
@@ -862,6 +861,7 @@ async function runZeroScanTargetReport() {
   assert.strictEqual(result.outputs['scan-status'], 'ok');
   assert.strictEqual(result.outputs['total-count'], 3);
   assert.strictEqual(result.outputs['blocking-count'], 3);
+  assert.strictEqual(result.normalized.vulnerabilities.find(v => v.package === 'zlib').fixed, '-');
   assert.strictEqual(result.outputs['secret-total-count'], 2);
   assert.strictEqual(result.outputs['secret-blocking-count'], 2);
   assert.deepStrictEqual(result.normalized.vulnerabilities.map(v => v.id).sort(), [

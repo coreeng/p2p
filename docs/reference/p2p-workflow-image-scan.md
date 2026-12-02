@@ -23,7 +23,7 @@ Internal workflow called by [`p2p-workflow-fastfeedback`](p2p-workflow-fastfeedb
 | `blocking-severity` | string | No | `off` | Minimum finding severity that blocks the workflow: `off`, `low`, `medium`, `high`, or `critical`. When blocking is enabled, verified image secrets are treated as `critical`. The `security-image-policy` job fails only for blocking findings unless `fail-on-non-blocking-findings` is enabled. |
 | `security-scan-enabled` | boolean | No | `true` | Runs image security scanning and policy checks. Set to `false` as an escape hatch to skip image scanner auth, pulls, scanners, comments, artifacts, and policy enforcement while keeping dependent workflow jobs unblocked. |
 | `fail-on-non-blocking-findings` | boolean | No | `false` | Fails the `security-image-policy` job for non-blocking findings so GitHub shows a red policy job while the workflow continues. Blocking findings always fail the workflow. |
-| `ignore-unfixed` | boolean | No | `true` | When `true`, passes `--ignore-unfixed` to Trivy — only vulnerabilities with a fixed version are reported. |
+| `ignore-unfixed` | boolean | No | `false` | By default, Trivy reports vulnerabilities without an available fix and applies the configured severity threshold to them. Set to `true` to exclude those findings. |
 | `timeout-minutes` | number | No | `20` | Job timeout. |
 | `runner-label` | string | No | `''` | GitHub Actions runner label for every image security job. When empty, uses the caller's `P2P_RUNNER_LABEL` organization or repository variable, then `ubuntu-24.04`. |
 | `make-flags` | string | No | `''` | Make options for this workflow, e.g. `--jobs=4`. When empty, falls back to `P2P_MAKEFLAGS`; if both are empty, adds no options. |

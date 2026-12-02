@@ -27,7 +27,7 @@ async function runScanFunction(scanFunction, options = {}) {
       RUNNER_TEMP: tmp,
       PULLED_LIST: pulledList,
       SEVERITY: 'CRITICAL,HIGH',
-      IGNORE_UNFIXED: 'true',
+      IGNORE_UNFIXED: String(options.ignoreUnfixed ?? false),
     },
     core: {
       setOutput: (key, value) => { outputs[key] = value; },
@@ -89,6 +89,7 @@ async function runScanFunction(scanFunction, options = {}) {
 (async () => {
   const trivyRun = await runScanFunction(scanImages);
   assert.deepStrictEqual(trivyRun.failures, []);
+  assert(trivyRun.calls.every(call => !call.args.includes('--ignore-unfixed')));
   assert.deepStrictEqual(
     trivyRun.calls.map(call => call.args[call.args.length - 1]),
     [
@@ -103,6 +104,10 @@ async function runScanFunction(scanFunction, options = {}) {
       ['--severity', 'UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL'],
     ],
   );
+
+  const fixedOnly = await runScanFunction(scanImages, { ignoreUnfixed: true });
+  assert.strictEqual(fixedOnly.calls.length, trivyRun.calls.length);
+  assert(fixedOnly.calls.every(call => call.args.includes('--ignore-unfixed')));
 
   await assert.rejects(
     () => runScanFunction(scanImages, { trivyFailure: true }),
