@@ -29,7 +29,7 @@ on:
       ignore-unfixed:
         required: false
         type: boolean
-        default: true
+        default: false
       dry-run:
         required: false
         type: boolean

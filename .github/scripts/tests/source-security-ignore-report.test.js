@@ -158,7 +158,6 @@ async function runReportWithoutIgnoreFile() {
             VulnerabilityID: 'CVE-2026-0001',
             PkgName: 'dev-only-tool',
             InstalledVersion: '1.0.0',
-            FixedVersion: '1.0.1',
             Severity: 'CRITICAL',
             PrimaryURL: 'https://example.test/CVE-2026-0001',
           },
@@ -1031,6 +1030,7 @@ async function runReportWithMissingTruffleHogOutput() {
   assert.strictEqual(noIgnore.outputs['scan-status'], 'ok');
   assert.strictEqual(noIgnore.outputs['vulnerability-total'], 1);
   assert.strictEqual(noIgnore.outputs['vulnerability-blocking'], 1);
+  assert(noIgnore.summary.includes('| dev-only-tool | 1.0.0 | - |'));
   assert(!noIgnore.summary.includes('**Ignored:**'));
   assert(!noIgnore.summary.includes('### Ignored source findings'));
 
@@ -1231,6 +1231,10 @@ async function runReportWithMissingTruffleHogOutput() {
   assertSourcePolicyFailsOnNonBlockingFindingsOnlyWhenEnabled(path.resolve(__dirname, '../../workflows/p2p-workflow-source-security-scan.yaml'));
   assertSourceScanCanBeDisabled(path.resolve(__dirname, '../../workflows/p2p-workflow-source-security-scan.yaml'));
   assertSourceTrivyReportsUnknownSeverity(path.resolve(__dirname, '../../workflows/p2p-workflow-source-security-scan.yaml'));
+  for (const scan of ['source-security-scan', 'image-scan']) {
+    const workflow = fs.readFileSync(path.resolve(__dirname, `../../workflows/p2p-workflow-${scan}.yaml`), 'utf8');
+    assert.match(workflow, /^      ignore-unfixed:\n(?:        .*\n)*?        default: false$/m);
+  }
   for (const mode of ['missing', 'empty', 'invalid']) {
     await assert.rejects(
       () => runReportWithInvalidTrivyOutput(mode),
