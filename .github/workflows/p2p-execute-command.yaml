@@ -105,7 +105,6 @@ jobs:
       # Registry references are fully qualified; ignore runner mirrors and legacy config.
       CONTAINERS_REGISTRIES_CONF: /dev/null
       MAKEFLAGS: ${{ inputs.make-flags || vars.P2P_MAKEFLAGS }}
-      env_vars: ${{ secrets.env_vars }}
       BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
       P2P_INGRESS_HOSTNAME: ${{ inputs.ingress-hostname }}
       INTERNAL_SERVICES_DOMAIN: ${{ vars.INTERNAL_SERVICES_DOMAIN }}
@@ -328,6 +327,8 @@ jobs:
           fi
 
       - name: Decode environment variables
+        env:
+          env_vars: ${{ secrets.env_vars }}
         shell: bash
         run: |
           IFS=$'\n'

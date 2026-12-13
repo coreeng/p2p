@@ -50,7 +50,6 @@ jobs:
 
     env:
       MAKEFLAGS: ${{ inputs.make-flags || vars.P2P_MAKEFLAGS }}
-      env_vars: ${{ secrets.env_vars }}
       GITHUB_TOKEN: ${{ github.token }}
       ENV: ${{ inputs.environment }}
       PLATFORM: ${{ inputs.platform }}
@@ -112,6 +111,8 @@ jobs:
           mv "${GITHUB_WORKSPACE}/environments" "/app/environments"
 
       - name: Decode environment variables
+        env:
+          env_vars: ${{ secrets.env_vars }}
         shell: bash
         run: |
           IFS=$'\n'

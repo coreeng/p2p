@@ -176,7 +176,6 @@ jobs:
       # Registry references are fully qualified; ignore runner mirrors and legacy config.
       CONTAINERS_REGISTRIES_CONF: /dev/null
       MAKEFLAGS: ${{ inputs.make-flags || vars.P2P_MAKEFLAGS }}
-      env_vars: ${{ secrets.env_vars }}
       BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
       INTERNAL_SERVICES_DOMAIN: ${{ vars.INTERNAL_SERVICES_DOMAIN }}
       DEST_GITHUB_ENV: ${{ inputs.dest_github_env }}
@@ -237,6 +236,8 @@ jobs:
           access_token_lifetime: 3600s
 
       - name: Decode environment variables
+        env:
+          env_vars: ${{ secrets.env_vars }}
         shell: bash
         run: |
           IFS=$'\n'
