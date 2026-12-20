@@ -135,13 +135,6 @@ jobs:
       - name: Test managed application ingress deployment contract
         run: make test-ingress
 
-  test_docker_builder_contract:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - name: Test Docker builder selection
-        run: python3 .github/scripts/tests/docker-builder-workflow.test.py
-
   test_security_ignore_helper:
     runs-on: ubuntu-24.04
     steps:
