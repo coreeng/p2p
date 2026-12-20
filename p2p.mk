@@ -137,6 +137,11 @@ p2p-promote-to-extended-test:
 %-extended-test: p2p_image_tag=$(P2P_REGISTRY_EXTENDED_TEST)/$(if $(filter-out undefined,$(origin 1)),$(1),$(P2P_APP_NAME))-extended:$(P2P_VERSION)
 %-extended-test: p2p_image_cache=--cache-from=type=gha,scope=$(if $(filter-out undefined,$(origin 1)),$(1),$(P2P_APP_NAME))-extended --cache-to=type=gha,scope=$(if $(filter-out undefined,$(origin 1)),$(1),$(P2P_APP_NAME))-extended,mode=max
 
+# The Blacksmith builder keeps its own layer cache, so the GitHub Actions cache is redundant.
+ifeq ($(P2P_DOCKER_BUILDER),blacksmith)
+%-app %-functional %-nft %-integration %-extended-test: p2p_image_cache=
+endif
+
 .PHONY: p2p-promote-to-prod ## Promote to prod
 p2p-promote-to-prod:
 	$(foreach image, $(P2P_IMAGE_NAMES), \
