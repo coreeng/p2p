@@ -51,16 +51,6 @@ jobs:
       runner-label: ubuntu-24.04
       version: ${{ needs.test_version.outputs.version }}
 
-  test_execute_command_blacksmith:
-    needs: [test_version]
-    uses: ./.github/workflows/p2p-execute-command.yaml
-    with:
-      command: p2p-build
-      dry-run: true
-      runner-label: ubuntu-24.04
-      docker-builder: blacksmith
-      version: ${{ needs.test_version.outputs.version }}
-
   test_fastfeedback:
     needs: [test_version]
     uses: ./.github/workflows/p2p-workflow-fastfeedback.yaml

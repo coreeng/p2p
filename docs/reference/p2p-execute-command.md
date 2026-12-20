@@ -60,7 +60,7 @@ override ingress target fields.
 | `working-directory` | string | No | `'.'` | Directory from which the `make` target is executed. |
 | `skip-subnamespaces-create` | boolean | No | `false` | When `true`, skips automatic subnamespace creation even if `subnamespace` is set. |
 | `artifacts` | string | No | `''` | YAML-formatted map of command names to artifact paths. Paths matching the active `command` are uploaded after the run. Single-line path entries only. |
-| `docker-builder` | string | No | `''` | Docker builder for `p2p-build`: `buildx` or `blacksmith`. When empty, uses the caller's `P2P_DOCKER_BUILDER` organization or repository variable, then `buildx`. Any other value fails the job. See [How to use the Blacksmith Docker builder](../how-to/use-blacksmith-docker-builder.md). |
+| `docker-builder` | string | No | `''` | Docker builder for `p2p-build`: `buildx` or `blacksmith`. When empty, uses the caller's `P2P_DOCKER_BUILDER` organization or repository variable, then `buildx`. See [How to use the Blacksmith Docker builder](../how-to/use-blacksmith-docker-builder.md). |
 | `docker-cache-key` | string | No | `''` | Blacksmith Docker layer cache key. When empty, uses `<working-directory>/Dockerfile`. Ignored with `buildx`. |
 
 ## Secrets

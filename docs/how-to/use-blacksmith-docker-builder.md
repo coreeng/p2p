@@ -15,7 +15,7 @@ fastfeedback:
     docker-builder: blacksmith
 ```
 
-To opt in every workflow in a repository or organization, set the `P2P_DOCKER_BUILDER` variable to `blacksmith` instead. `docker-builder` accepts only `buildx` and `blacksmith`; any other value fails the job.
+To opt in every workflow in a repository or organization, set the `P2P_DOCKER_BUILDER` variable to `blacksmith` instead.
 
 ## 2. Know what changes
 

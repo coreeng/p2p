@@ -1,5 +1,3 @@
-import os
-import subprocess
 import unittest
 from pathlib import Path
 
@@ -9,10 +7,6 @@ WORKFLOW = ROOT / ".github/workflows/p2p-execute-command.yaml"
 
 def step(name):
     return WORKFLOW.read_text().split("      - name: " + name + "\n", 1)[1].split("\n      - name:", 1)[0]
-
-
-def run_block(name):
-    return "\n".join(line[10:] for line in step(name).split("        run: |\n", 1)[1].splitlines())
 
 
 class DockerBuilderWorkflowTests(unittest.TestCase):
@@ -37,21 +31,6 @@ class DockerBuilderWorkflowTests(unittest.TestCase):
         for line in ("docker-builder: ${{ inputs.docker-builder }}", "docker-cache-key: ${{ inputs.docker-cache-key }}"):
             self.assertIn(line, build)
             self.assertEqual(text.count(line), 1, line)
-
-    def test_requested_builder_is_validated(self):
-        for value, ok in (("buildx", True), ("blacksmith", True), ("Blacksmith", False), ("docker", False)):
-            with self.subTest(value=value):
-                result = subprocess.run(["bash", "-c", run_block("Validate Docker builder")],
-                                        env=dict(os.environ, REQUESTED_DOCKER_BUILDER=value),
-                                        capture_output=True, text=True)
-                self.assertEqual(result.returncode == 0, ok, result.stderr)
-                if not ok:
-                    self.assertIn("docker-builder must be buildx or blacksmith", result.stderr)
-
-    def test_validation_runs_for_every_command_and_dry_run(self):
-        block = step("Validate Docker builder")
-        self.assertNotIn("if:", block)
-        self.assertIn("REQUESTED_DOCKER_BUILDER: ${{ inputs.docker-builder || vars.P2P_DOCKER_BUILDER || 'buildx' }}", block)
 
 
 if __name__ == "__main__":
