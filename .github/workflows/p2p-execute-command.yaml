@@ -88,6 +88,16 @@ on:
         required: false
         type: string
         default: ''
+      docker-builder:
+        description: 'Docker builder for p2p-build: buildx or blacksmith; falls back to P2P_DOCKER_BUILDER, then buildx.'
+        required: false
+        type: string
+        default: ''
+      docker-cache-key:
+        description: 'Blacksmith Docker layer cache key; defaults to <working-directory>/Dockerfile.'
+        required: false
+        type: string
+        default: ''
 
 jobs:
   exec:
@@ -121,12 +131,22 @@ jobs:
       WORKLOAD_IDENTITY_PROVIDER: projects/${{ vars.PROJECT_NUMBER }}/locations/global/workloadIdentityPools/p2p-${{ inputs.tenant-name != '' && inputs.tenant-name || vars.TENANT_NAME }}/providers/p2p-${{ inputs.tenant-name != '' && inputs.tenant-name || vars.TENANT_NAME }}
       CORECTL_PORTAL_URL: ${{ vars.CORECTL_PORTAL_URL }}
       CORECTL_CONTEXT: ${{ vars.CORECTL_CONTEXT }}
+      P2P_DOCKER_BUILDER: ${{ (inputs.docker-builder || vars.P2P_DOCKER_BUILDER || 'buildx') == 'blacksmith' && inputs.command == 'p2p-build' && inputs.dry-run == false && 'blacksmith' || 'buildx' }}
     steps:
       - name: print env context
         run: |
           yq 'del(.env_vars)' -p=json -C <<EOT
           ${{ toJSON(env) }}
           EOT
+
+      - name: Validate Docker builder
+        env:
+          REQUESTED_DOCKER_BUILDER: ${{ inputs.docker-builder || vars.P2P_DOCKER_BUILDER || 'buildx' }}
+        run: |
+          if [[ "$REQUESTED_DOCKER_BUILDER" != buildx && "$REQUESTED_DOCKER_BUILDER" != blacksmith ]]; then
+            echo "docker-builder must be buildx or blacksmith, got: $REQUESTED_DOCKER_BUILDER" >&2
+            exit 1
+          fi
 
       - name: Checkout
         uses: actions/checkout@v7
@@ -254,8 +274,17 @@ jobs:
           install -d -m 0700 "$docker_config"
           echo "DOCKER_CONFIG=$docker_config" >> "$GITHUB_ENV"
 
+      - name: Setup Blacksmith Docker builder
+        id: setup-blacksmith-docker-builder
+        if: ${{ env.P2P_DOCKER_BUILDER == 'blacksmith' }}
+        uses: useblacksmith/setup-docker-builder@v2
+        with:
+          cache-key: ${{ inputs.docker-cache-key || format('{0}/Dockerfile', inputs.working-directory) }}
+          nofallback: true
+
       - name: Setup Docker Buildx
         id: setup-docker-buildx
+        if: ${{ env.P2P_DOCKER_BUILDER != 'blacksmith' }}
         uses: docker/setup-buildx-action@v4
         with:
           driver-opts: |

@@ -60,6 +60,8 @@ override ingress target fields.
 | `working-directory` | string | No | `'.'` | Directory from which the `make` target is executed. |
 | `skip-subnamespaces-create` | boolean | No | `false` | When `true`, skips automatic subnamespace creation even if `subnamespace` is set. |
 | `artifacts` | string | No | `''` | YAML-formatted map of command names to artifact paths. Paths matching the active `command` are uploaded after the run. Single-line path entries only. |
+| `docker-builder` | string | No | `''` | Docker builder for `p2p-build`: `buildx` or `blacksmith`. When empty, uses the caller's `P2P_DOCKER_BUILDER` organization or repository variable, then `buildx`. Any other value fails the job. See [How to use the Blacksmith Docker builder](../how-to/use-blacksmith-docker-builder.md). |
+| `docker-cache-key` | string | No | `''` | Blacksmith Docker layer cache key. When empty, uses `<working-directory>/Dockerfile`. Ignored with `buildx`. |
 
 ## Secrets
 
@@ -76,7 +78,7 @@ This workflow has no outputs.
 
 ## Job Graph
 
-1. `exec` — Single job that performs all steps: checkout, GCP auth, cluster setup, Docker Buildx setup, skopeo setup, environment variable decoding, P2P variable export, and the `make` invocation.
+1. `exec` — Single job that performs all steps: checkout, GCP auth, cluster setup, Docker builder setup (Buildx, or Blacksmith for `p2p-build` with `docker-builder: blacksmith`), skopeo setup, environment variable decoding, P2P variable export, and the `make` invocation.
 
 ## Concurrency
 
@@ -101,6 +103,7 @@ The following variables are exported to `GITHUB_ENV` before the `make` target ru
 | `P2P_NAMESPACE_INTEGRATION` | `<namespace>-integration` |
 | `P2P_NAMESPACE_EXTENDED` | `<namespace>-extended` |
 | `P2P_NAMESPACE_PROD` | `<namespace>-prod` |
+| `P2P_DOCKER_BUILDER` | `blacksmith` when `p2p-build` runs with the Blacksmith builder, otherwise `buildx`. |
 | `PLATFORM_ENVIRONMENT` | Value of the `DPLATFORM` repository/environment variable. |
 
 **Namespace naming**: each application has its own application tenant, so `app-name` always equals `TENANT_NAME` and `<namespace>` is simply `TENANT_NAME`.
@@ -109,5 +112,6 @@ The following variables are exported to `GITHUB_ENV` before the `make` target ru
 
 - [How to pass secrets and environment variables](../how-to/pass-secrets-and-env-vars.md)
 - [How to use multiple environments](../how-to/use-multiple-environments.md)
+- [How to use the Blacksmith Docker builder](../how-to/use-blacksmith-docker-builder.md)
 - [Environment configuration](../explanation/environment-configuration.md)
 - [Make targets](../explanation/make-targets.md)

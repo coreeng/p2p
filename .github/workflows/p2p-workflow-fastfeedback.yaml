@@ -66,6 +66,16 @@ on:
         required: false
         type: string
         default: ''
+      docker-builder:
+        description: 'Docker builder for p2p-build: buildx or blacksmith; falls back to P2P_DOCKER_BUILDER, then buildx.'
+        required: false
+        type: string
+        default: ''
+      docker-cache-key:
+        description: 'Blacksmith Docker layer cache key; defaults to <working-directory>/Dockerfile.'
+        required: false
+        type: string
+        default: ''
       run-fastfeedback-integration-on-prs:
         required: false
         type: boolean
@@ -136,6 +146,8 @@ jobs:
       region: ${{ inputs.region }}
       working-directory: ${{ inputs.working-directory }}
       runner-label: ${{ inputs.runner-label }}
+      docker-builder: ${{ inputs.docker-builder }}
+      docker-cache-key: ${{ inputs.docker-cache-key }}
       skip-subnamespaces-create: ${{ inputs.skip-subnamespaces-create }}
       artifacts: ${{ inputs.artifacts }}
 
