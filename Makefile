@@ -63,9 +63,10 @@ test-var-print :## Test task
 	echo $${TEST_VARIABLE}
 
 .PHONY: test-ingress lint-workflows
-test-ingress: ## Validate managed application ingress metadata and deployment preflight
+test-ingress: ## Validate application ingress, deployment preflight and subnamespace lifecycle
 	python3 .github/scripts/tests/ingress-workflow.test.py
 	python3 .github/scripts/tests/showcase-workflow.test.py
+	python3 .github/scripts/tests/parallel-functional.test.py
 
 lint-workflows: ## Validate reusable GitHub Actions workflows
 	actionlint

@@ -40,6 +40,11 @@ on:
         required: false
         type: string
         default: ''
+      parallel-pr-functional:
+        description: 'Isolate a pull request functional job in its own HNC subnamespace.'
+        required: false
+        type: boolean
+        default: false
       subnamespace:
         required: false
         type: string
@@ -99,7 +104,8 @@ jobs:
       group: >-
         ${{ inputs.command == 'p2p-build'
         && format('{0}/{1}-{2}-build-{3}-{4}', inputs.github_env, inputs.tenant-name != '' && inputs.tenant-name || vars.TENANT_NAME, inputs.app-name, github.run_id, github.run_attempt)
-        || format('{0}/{1}-{2}-{3}', inputs.github_env, inputs.tenant-name != '' && inputs.tenant-name || vars.TENANT_NAME, inputs.app-name, inputs.subnamespace) }}
+        || format('{0}/{1}-{2}-{3}', inputs.github_env, inputs.tenant-name != '' && inputs.tenant-name || vars.TENANT_NAME, inputs.app-name,
+           inputs.parallel-pr-functional && format('{0}-{1}-{2}', inputs.subnamespace, github.run_id, github.run_attempt) || inputs.subnamespace) }}
       cancel-in-progress: false
     env:
       # Registry references are fully qualified; ignore runner mirrors and legacy config.
@@ -127,6 +133,12 @@ jobs:
           yq 'del(.env_vars)' -p=json -C <<EOT
           ${{ toJSON(env) }}
           EOT
+
+      - name: Validate parallel functional settings
+        if: ${{ inputs.parallel-pr-functional && (github.event_name != 'pull_request' || inputs.command != 'p2p-functional' || inputs.subnamespace != 'functional' || inputs.skip-subnamespaces-create || inputs.app-name == '') }}
+        run: |
+          echo "Parallel functional tests require a pull request, an app name and automatic functional subnamespace creation." >&2
+          exit 1
 
       - name: Checkout
         uses: actions/checkout@v7
@@ -290,29 +302,62 @@ jobs:
         run: |
           echo ${{ env.REGISTRY_PAT }} | docker login ${{ env.REGISTRY_URL }} -u ${{ env.REGISTRY_USER }} --password-stdin
 
-      - name: ${{ inputs.subnamespace == '' && 'Setup subnamespace' || format('Setup subnamespace {0}', inputs.app-name != env.TENANT_NAME && format('{0}-{1}-{2}', env.TENANT_NAME, inputs.app-name, inputs.subnamespace) || format('{0}-{1}', env.TENANT_NAME, inputs.subnamespace)) }}
+      - name: Set up subnamespace
         id: setup-subnamespace
         if: ${{ inputs.dry-run == false && inputs.skip-subnamespaces-create == false && inputs.app-name != '' && inputs.subnamespace != '' }}
+        shell: bash
+        env:
+          APP_NAME: ${{ inputs.app-name }}
+          STAGE: ${{ inputs.subnamespace }}
+          ISOLATED: ${{ inputs.parallel-pr-functional }}
         run: |
-          if [[ "${{ env.TENANT_NAME }}" == "${{ inputs.app-name }}" ]]; then
-            SUBNAMESPACE="${{ env.TENANT_NAME }}-${{ inputs.subnamespace }}"
-          else
-            SUBNAMESPACE="${{ env.TENANT_NAME }}-${{ inputs.app-name }}-${{ inputs.subnamespace }}"
-          fi
           set -euo pipefail
-          cat <<EOF | kubectl apply -n "${{ env.TENANT_NAME }}" -f -
+          prefix="$TENANT_NAME"
+          if [[ "$TENANT_NAME" != "$APP_NAME" ]]; then
+            prefix="$TENANT_NAME-$APP_NAME"
+          fi
+          SUBNAMESPACE="$prefix-$STAGE"
+          verb=apply
+          if [[ "$ISOLATED" == true ]]; then
+            SUBNAMESPACE+="-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            if (( ${#SUBNAMESPACE} > 63 )); then
+              echo "Functional subnamespace exceeds 63 characters: $SUBNAMESPACE" >&2
+              exit 1
+            fi
+            kubectl auth can-i delete subnamespaceanchors.hnc.x-k8s.io -n "$TENANT_NAME" | grep -qx yes
+            # Never adopt or clean up an existing anchor.
+            verb=create
+          fi
+          cat <<EOF | kubectl "$verb" -n "$TENANT_NAME" -f -
           apiVersion: hnc.x-k8s.io/v1alpha2
           kind: SubnamespaceAnchor
           metadata:
             name: ${SUBNAMESPACE}
           EOF
-          until [ "$(kubectl -n "${{ env.TENANT_NAME }}" get subnamespaceanchor "${SUBNAMESPACE}" -o jsonpath='{.status.status}' 2>/dev/null)" = "Ok" ]; do
-            echo "Waiting for subnamespace ${SUBNAMESPACE} to be ready..."
+          if [[ "$ISOLATED" == true ]]; then
+            echo "disposable=$SUBNAMESPACE" >> "$GITHUB_OUTPUT"
+            echo "parent=$TENANT_NAME" >> "$GITHUB_OUTPUT"
+          fi
+          echo "namespace=$SUBNAMESPACE" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for subnamespace
+        if: ${{ steps.setup-subnamespace.outputs.namespace != '' }}
+        shell: bash
+        env:
+          SUBNAMESPACE: ${{ steps.setup-subnamespace.outputs.namespace }}
+        run: |
+          set -euo pipefail
+          until [[ "$(kubectl -n "$TENANT_NAME" get subnamespaceanchor "$SUBNAMESPACE" -o jsonpath='{.status.status}' 2>/dev/null)" == Ok ]]; do
+            if [[ "${{ inputs.parallel-pr-functional }}" == true && $SECONDS -ge 180 ]]; then
+              echo "Timed out waiting for subnamespace $SUBNAMESPACE" >&2
+              exit 1
+            fi
+            echo "Waiting for subnamespace $SUBNAMESPACE to be ready..."
             sleep 2
           done
           kubectl config set-context --current --namespace="${SUBNAMESPACE}"
           echo ""
-          if [[ -n "$CORECTL_CONTEXT" ]]; then
+          if [[ -n "$CORECTL_CONTEXT" || "${{ inputs.parallel-pr-functional }}" == true ]]; then
             for attempt in {1..60}; do
               if kubectl auth can-i create deployments.apps -n "${SUBNAMESPACE}" | grep -qx yes; then
                 break
@@ -364,6 +409,8 @@ jobs:
 
       - name: Set p2p variables
         id: setup-p2p-variables
+        env:
+          DISPOSABLE_NAMESPACE: ${{ steps.setup-subnamespace.outputs.disposable }}
         run: |
           env | grep "^P2P_" | sort
           export P2P_TENANT_NAME="${{ env.TENANT_NAME }}"
@@ -387,6 +434,10 @@ jobs:
           fi
           export P2P_NAMESPACE_SHOWCASE=${P2P_NAMESPACE}-showcase
           export P2P_NAMESPACE_FUNCTIONAL=${P2P_NAMESPACE}-functional
+          if [[ "${{ inputs.parallel-pr-functional }}" == true && "${{ inputs.dry-run }}" == false ]]; then
+            export P2P_NAMESPACE_FUNCTIONAL="${DISPOSABLE_NAMESPACE:?Missing disposable functional subnamespace}"
+            export P2P_ISOLATED_FUNCTIONAL=true
+          fi
           export P2P_NAMESPACE_NFT=${P2P_NAMESPACE}-nft
           export P2P_NAMESPACE_INTEGRATION=${P2P_NAMESPACE}-integration
           export P2P_NAMESPACE_EXTENDED=${P2P_NAMESPACE}-extended
@@ -452,6 +503,16 @@ jobs:
           path: ${{ steps.resolve-artifacts.outputs.paths }}
           retention-days: 14
           if-no-files-found: warn
+
+      - name: Delete disposable functional subnamespace
+        if: ${{ always() && steps.setup-subnamespace.outputs.disposable != '' }}
+        shell: bash
+        env:
+          PARENT: ${{ steps.setup-subnamespace.outputs.parent }}
+          DISPOSABLE_NAMESPACE: ${{ steps.setup-subnamespace.outputs.disposable }}
+        run: |
+          set -euo pipefail
+          kubectl -n "$PARENT" delete subnamespaceanchor "$DISPOSABLE_NAMESPACE" --ignore-not-found --timeout=3m
 
       - name: Disconnect from image registry
         if: ${{ always() && inputs.dry-run == false && vars.CORECTL_CONTEXT != '' }}

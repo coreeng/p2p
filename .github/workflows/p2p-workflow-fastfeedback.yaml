@@ -66,6 +66,11 @@ on:
         required: false
         type: string
         default: ''
+      parallel-pr-functional:
+        description: 'Give each pull request functional run attempt a disposable subnamespace.'
+        required: false
+        type: boolean
+        default: false
       run-fastfeedback-integration-on-prs:
         required: false
         type: boolean
@@ -225,6 +230,7 @@ jobs:
       command: p2p-functional
       ingress-hostname: ${{ matrix.ingress.functional.hostname }}
       subnamespace: functional
+      parallel-pr-functional: ${{ inputs.parallel-pr-functional && github.event_name == 'pull_request' }}
       region: ${{ inputs.region }}
       github_env: ${{ matrix.deploy_env }}
       app-name: ${{ inputs.app-name }}

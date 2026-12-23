@@ -46,11 +46,27 @@ Grant `pull-requests: write` when the workflow runs on pull requests so source a
 | `runner-label` | `string` | No | `''` | GitHub Actions runner label for every job in the workflow. When empty, uses the caller's `P2P_RUNNER_LABEL` organization or repository variable, then `ubuntu-24.04`. |
 | `make-flags` | `string` | No | `''` | Make options for this workflow, e.g. `--jobs=4`. When empty, falls back to `P2P_MAKEFLAGS`; if both are empty, adds no options. |
 | `run-fastfeedback-integration-on-prs` | `boolean` | No | `false` | When `true`, runs the `integration-test` job on pull requests. Integration tests always run on main or tags. |
+| `parallel-pr-functional` | `boolean` | No | `false` | Give each pull request functional job its own concurrency group and disposable HNC subnamespace. Requires an app name and automatic subnamespace creation. |
 | `skip-subnamespaces-create` | `boolean` | No | `false` | Skips creating subnamespaces before running make targets. |
 | `artifacts` | `string` | No | `''` | YAML-formatted map of make target names to artifact paths. Paths matching each active command are uploaded after that command runs. |
 | `security-scan-blocking-severity` | `string` | No | `off` | Minimum security finding severity that blocks the workflow: `off`, `low`, `medium`, `high`, or `critical`. When blocking is enabled, verified secrets are treated as `critical`. Policy jobs fail only for blocking findings unless `security-scan-fail-on-non-blocking-findings` is enabled. |
 | `security-scan-enabled` | `boolean` | No | `true` | Runs managed source and image security scans. Set to `false` as an escape hatch to skip security scanning and policy enforcement while keeping build/test/promotion dependencies unblocked. |
 | `security-scan-fail-on-non-blocking-findings` | `boolean` | No | `false` | Fails security policy jobs for non-blocking findings so GitHub shows red policy jobs while the workflow continues. Blocking findings always fail the workflow. |
+
+## Parallel functional tests
+
+Set `parallel-pr-functional: true` to isolate functional tests on `pull_request`
+events. Integration and other stages keep their shared environments. Each attempt
+appends the GitHub run ID and attempt number to the functional namespace.
+The full name must fit in 63 characters. The deployment identity needs permission
+to create and delete subnamespace anchors in the parent.
+
+Use `P2P_NAMESPACE_FUNCTIONAL` for all fixtures and releases. When
+`P2P_ISOLATED_FUNCTIONAL=true`, use namespace-local Services or unique hosts.
+P2P does not allocate a new ingress hostname. The job deletes its own anchor
+after testing, including on failure or normal cancellation. If the runner is
+lost, check the run ID and attempt before removing the orphaned anchor in the
+parent namespace.
 
 ## Secrets
 

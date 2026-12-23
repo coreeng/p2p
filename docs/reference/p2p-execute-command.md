@@ -58,6 +58,7 @@ override ingress target fields.
 | `pre-targets` | string | No | `''` | Make targets to run before the main command. Accepted but unused by the workflow. |
 | `post-targets` | string | No | `''` | Make targets to run after the main command. Accepted but unused by the workflow. |
 | `working-directory` | string | No | `'.'` | Directory from which the `make` target is executed. |
+| `parallel-pr-functional` | `boolean` | No | `false` | Give each pull request functional job its own concurrency group and disposable HNC subnamespace. Requires an app name and automatic subnamespace creation. |
 | `skip-subnamespaces-create` | boolean | No | `false` | When `true`, skips automatic subnamespace creation even if `subnamespace` is set. |
 | `artifacts` | string | No | `''` | YAML-formatted map of command names to artifact paths. Paths matching the active `command` are uploaded after the run. Single-line path entries only. |
 
