@@ -88,6 +88,11 @@ on:
         required: false
         type: string
         default: ''
+      runner-labels:
+        description: 'YAML mapping of P2P command to runner label; commands without an entry use runner-label.'
+        required: false
+        type: string
+        default: ''
 
 jobs:
   resolve-targets:
@@ -99,6 +104,7 @@ jobs:
       source-stage: extendedTest
       destination-stage: 'prod'
       runner-label: ${{ inputs.runner-label }}
+      runner-labels: ${{ inputs.runner-labels }}
 
   run-tests:
     needs: [resolve-targets]
@@ -127,7 +133,7 @@ jobs:
       checkout-version: ${{ inputs.version-prefix }}${{ inputs.version }}
       skip-subnamespaces-create: ${{ inputs.skip-subnamespaces-create }}
       artifacts: ${{ inputs.artifacts }}
-      runner-label: ${{ inputs.runner-label }}
+      runner-label: ${{ fromJSON(needs.resolve-targets.outputs.runner-labels || '{}')['p2p-extended-test'] || inputs.runner-label }}
 
   security-image-scan:
     needs: [resolve-targets]

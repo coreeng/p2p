@@ -80,6 +80,11 @@ on:
         required: false
         type: string
         default: ''
+      runner-labels:
+        description: 'YAML mapping of P2P command to runner label; commands without an entry use runner-label.'
+        required: false
+        type: string
+        default: ''
 
 jobs:
   resolve-targets:
@@ -91,6 +96,7 @@ jobs:
       source-stage: prod
       destination-stage: ''
       runner-label: ${{ inputs.runner-label }}
+      runner-labels: ${{ inputs.runner-labels }}
 
   validate-version:
     name: validate-version
@@ -167,7 +173,7 @@ jobs:
       working-directory: ${{ inputs.working-directory }}
       checkout-version: ${{ inputs.version-prefix }}${{ inputs.version }}
       skip-subnamespaces-create: ${{ inputs.skip-subnamespaces-create }}
-      runner-label: ${{ inputs.runner-label }}
+      runner-label: ${{ fromJSON(needs.resolve-targets.outputs.runner-labels || '{}')['p2p-prod'] || inputs.runner-label }}
 
   notify-failure:
     needs: [resolve-targets, validate-version, security-image-scan, prod-deploy]

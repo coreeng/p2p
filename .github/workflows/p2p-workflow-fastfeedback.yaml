@@ -66,6 +66,11 @@ on:
         required: false
         type: string
         default: ''
+      runner-labels:
+        description: 'YAML mapping of P2P command to runner label; commands without an entry use runner-label.'
+        required: false
+        type: string
+        default: ''
       docker-builder:
         description: 'Docker builder for p2p-build: buildx or blacksmith; falls back to P2P_DOCKER_BUILDER, then buildx.'
         required: false
@@ -122,6 +127,7 @@ jobs:
       source-stage: fastFeedback
       destination-stage: 'extendedTest'
       runner-label: ${{ inputs.runner-label }}
+      runner-labels: ${{ inputs.runner-labels }}
 
   build:
     needs: [resolve-targets]
@@ -145,7 +151,7 @@ jobs:
       dry-run: ${{ inputs.dry-run }}
       region: ${{ inputs.region }}
       working-directory: ${{ inputs.working-directory }}
-      runner-label: ${{ inputs.runner-label }}
+      runner-label: ${{ fromJSON(needs.resolve-targets.outputs.runner-labels || '{}')['p2p-build'] || inputs.runner-label }}
       docker-builder: ${{ inputs.docker-builder }}
       docker-cache-key: ${{ inputs.docker-cache-key }}
       skip-subnamespaces-create: ${{ inputs.skip-subnamespaces-create }}
@@ -217,7 +223,7 @@ jobs:
       checkout-version: ${{ inputs.checkout-version }}
       dry-run: ${{ inputs.dry-run }}
       working-directory: ${{ inputs.working-directory }}
-      runner-label: ${{ inputs.runner-label }}
+      runner-label: ${{ fromJSON(needs.resolve-targets.outputs.runner-labels || '{}')['p2p-showcase'] || inputs.runner-label }}
       skip-subnamespaces-create: ${{ inputs.skip-subnamespaces-create }}
       artifacts: ${{ inputs.artifacts }}
 
@@ -245,7 +251,7 @@ jobs:
       checkout-version: ${{ inputs.checkout-version }}
       dry-run: ${{ inputs.dry-run }}
       working-directory: ${{ inputs.working-directory }}
-      runner-label: ${{ inputs.runner-label }}
+      runner-label: ${{ fromJSON(needs.resolve-targets.outputs.runner-labels || '{}')['p2p-functional'] || inputs.runner-label }}
       skip-subnamespaces-create: ${{ inputs.skip-subnamespaces-create }}
       artifacts: ${{ inputs.artifacts }}
 
@@ -273,7 +279,7 @@ jobs:
       checkout-version: ${{ inputs.checkout-version }}
       dry-run: ${{ inputs.dry-run }}
       working-directory: ${{ inputs.working-directory }}
-      runner-label: ${{ inputs.runner-label }}
+      runner-label: ${{ fromJSON(needs.resolve-targets.outputs.runner-labels || '{}')['p2p-nft'] || inputs.runner-label }}
       skip-subnamespaces-create: ${{ inputs.skip-subnamespaces-create }}
       artifacts: ${{ inputs.artifacts }}
 
@@ -302,7 +308,7 @@ jobs:
       checkout-version: ${{ inputs.checkout-version }}
       dry-run: ${{ inputs.dry-run }}
       working-directory: ${{ inputs.working-directory }}
-      runner-label: ${{ inputs.runner-label }}
+      runner-label: ${{ fromJSON(needs.resolve-targets.outputs.runner-labels || '{}')['p2p-integration'] || inputs.runner-label }}
       skip-subnamespaces-create: ${{ inputs.skip-subnamespaces-create }}
       artifacts: ${{ inputs.artifacts }}
 

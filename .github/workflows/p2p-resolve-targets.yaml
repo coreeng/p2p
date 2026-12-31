@@ -28,11 +28,17 @@ on:
         required: false
         type: string
         default: ''
+      runner-labels:
+        required: false
+        type: string
+        default: ''
     outputs:
       source:
         value: ${{ jobs.resolve.outputs.source }}
       destination:
         value: ${{ jobs.resolve.outputs.destination }}
+      runner-labels:
+        value: ${{ jobs.resolve.outputs.runner-labels }}
 
 jobs:
   resolve:
@@ -43,6 +49,7 @@ jobs:
     outputs:
       source: ${{ steps.targets.outputs.source }}
       destination: ${{ steps.targets.outputs.destination }}
+      runner-labels: ${{ steps.runner-labels.outputs.runner-labels }}
     env:
       CORECTL_PORTAL_URL: ${{ vars.CORECTL_PORTAL_URL }}
       CORECTL_CONTEXT: ${{ vars.CORECTL_CONTEXT }}
@@ -53,6 +60,21 @@ jobs:
       LEGACY_SOURCE: ${{ inputs.source }}
       LEGACY_DESTINATION: ${{ inputs.destination }}
     steps:
+      - name: Resolve runner labels
+        id: runner-labels
+        shell: bash
+        env:
+          RUNNER_LABELS: ${{ inputs.runner-labels }}
+        run: |
+          set -euo pipefail
+          labels="$(yq -o=json '. // {}' <<< "$RUNNER_LABELS" | jq -cs '
+            ["p2p-build", "p2p-showcase", "p2p-functional", "p2p-nft", "p2p-integration", "p2p-extended-test", "p2p-prod"] as $commands
+            | if length == 1 and (.[0] | type == "object" and keys - $commands == [] and all(.[]; type == "string" and . != ""))
+              then .[0]
+              else error("runner-labels must map P2P commands (\($commands | join(", "))) to runner labels")
+              end
+          ')"
+          echo "runner-labels=$labels" >> "$GITHUB_OUTPUT"
       - name: Setup corectl
         if: ${{ vars.CORECTL_CONTEXT != '' }}
         uses: $/.github/actions/setup-corectl
