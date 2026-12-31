@@ -94,6 +94,7 @@ The `p2p-execute-command` workflow sets the following environment variables befo
 | `P2P_NAMESPACE_INTEGRATION` | `my-app-integration` | Integration test subnamespace |
 | `P2P_NAMESPACE_EXTENDED` | `my-app-extended` | Extended-test subnamespace |
 | `P2P_NAMESPACE_PROD` | `my-app-prod` | Prod subnamespace |
+| `P2P_DOCKER_BUILDER` | `buildx` | `blacksmith` when `p2p-build` runs with the [Blacksmith Docker builder](../how-to/use-blacksmith-docker-builder.md), otherwise `buildx` |
 
 Each application has its own application tenant, so app name always equals tenant name. The namespace pattern is `<TENANT_NAME>-<subnamespace>`.
 
