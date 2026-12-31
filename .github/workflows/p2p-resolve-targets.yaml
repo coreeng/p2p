@@ -28,11 +28,17 @@ on:
         required: false
         type: string
         default: ''
+      runner-labels:
+        required: false
+        type: string
+        default: ''
     outputs:
       source:
         value: ${{ jobs.resolve.outputs.source }}
       destination:
         value: ${{ jobs.resolve.outputs.destination }}
+      runner-labels:
+        value: ${{ jobs.resolve.outputs.runner-labels }}
 
 jobs:
   resolve:
@@ -43,6 +49,7 @@ jobs:
     outputs:
       source: ${{ steps.targets.outputs.source }}
       destination: ${{ steps.targets.outputs.destination }}
+      runner-labels: ${{ steps.runner-labels.outputs.runner-labels }}
     env:
       CORECTL_PORTAL_URL: ${{ vars.CORECTL_PORTAL_URL }}
       CORECTL_CONTEXT: ${{ vars.CORECTL_CONTEXT }}
@@ -53,6 +60,32 @@ jobs:
       LEGACY_SOURCE: ${{ inputs.source }}
       LEGACY_DESTINATION: ${{ inputs.destination }}
     steps:
+      - name: Resolve runner labels
+        id: runner-labels
+        shell: bash
+        env:
+          RUNNER_LABELS: ${{ inputs.runner-labels }}
+        run: |
+          set -euo pipefail
+          labels='{}'
+          if [[ -n "${RUNNER_LABELS//[[:space:]]/}" ]]; then
+            labels="$(yq -o=json '.' <<< "$RUNNER_LABELS" | jq -cs '
+              ["p2p-build", "p2p-showcase", "p2p-functional", "p2p-nft", "p2p-integration", "p2p-extended-test", "p2p-prod"] as $allowed
+              | if . == [null] then {}
+                elif length != 1 or (.[0] | type) != "object" then
+                  error("runner-labels must be a YAML mapping of command to runner label")
+                else .[0] end
+              | (keys - $allowed) as $unknown
+              | if $unknown != [] then
+                  error("runner-labels has unknown keys: \($unknown | join(", ")). Allowed keys: \($allowed | join(", "))")
+                else . end
+              | [to_entries[] | select((.value | type) != "string" or (.value | test("\\S") | not)) | .key] as $invalid
+              | if $invalid != [] then
+                  error("runner-labels values must be non-empty strings: \($invalid | join(", "))")
+                else . end
+            ')"
+          fi
+          echo "runner-labels=$labels" >> "$GITHUB_OUTPUT"
       - name: Setup corectl
         if: ${{ vars.CORECTL_CONTEXT != '' }}
         uses: $/.github/actions/setup-corectl

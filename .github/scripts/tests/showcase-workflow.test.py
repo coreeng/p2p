@@ -43,7 +43,7 @@ class ShowcaseTests(unittest.TestCase):
 
     def test_resolver_sends_flag_only_when_enabled(self):
         text = (ROOT / '.github/workflows/p2p-resolve-targets.yaml').read_text()
-        script = '\n'.join(line[10:] for line in text.split('        run: |\n', 1)[1].splitlines())
+        script = '\n'.join(line[10:] for line in text.rsplit('        run: |\n', 1)[1].splitlines())
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             cli = path / 'corectl'
